@@ -1,0 +1,8 @@
+{
+  "name": "Remix Exxy",
+  "description": "Tieni traccia di tutte le tue spese fisse mensili e annuali, abbonamenti e bollette con notifiche di scadenza, grafici rimanenti ed esportazione PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,441 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function emailVerified() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string;
+    }
+
+    function currentEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidIsoDate(d) {
+      return d is string && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidColor(c) {
+      return c is string && c.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['streaming', 'energia', 'telefonia', 'casa', 'finanza', 'software', 'auto', 'salute', 'altro'];
+    }
+
+    function isValidFrequency(freq) {
+      return freq in ['monthly', 'bimonthly', 'quarterly', 'semiannual', 'annual', 'custom_dates', 'one_time'];
+    }
+
+    function isValidOptionalCustomDates(data) {
+      return !('customDates' in data) || (
+        data.customDates is list && data.customDates.size() <= 24
+      );
+    }
+
+    function isValidOptionalAutoPay(data) {
+      return !('autoPay' in data) || data.autoPay is bool;
+    }
+
+    function isValidOptionalPaidBy(data) {
+      return !('paidBy' in data) || (
+        data.paidBy is string
+        && data.paidBy.size() >= 1
+        && data.paidBy.size() <= 32
+        && data.paidBy.matches('^[a-zA-Z0-9_-]+$')
+      );
+    }
+
+    function isValidOptionalPersonName(data, fieldKey) {
+      return !(fieldKey in data) || (
+        data[fieldKey] is string && data[fieldKey].size() >= 1 && data[fieldKey].size() <= 30
+      );
+    }
+
+    function isValidOptionalPeople(data) {
+      return !('people' in data) || (
+        data.people is list
+        && data.people.size() >= 1
+        && data.people.size() <= 8
+        && data.people[0] is map
+        && data.people[0].keys().hasAll(['id', 'name', 'color'])
+        && data.people[0].keys().hasOnly(['id', 'name', 'color'])
+        && data.people[0].id is string && data.people[0].id.size() >= 1 && data.people[0].id.size() <= 32 && data.people[0].id.matches('^[a-zA-Z0-9_-]+$')
+        && data.people[0].name is string && data.people[0].name.size() >= 1 && data.people[0].name.size() <= 30
+        && isValidColor(data.people[0].color)
+      );
+    }
+
+    function isValidOptionalCreditCardFields(data) {
+      return (!('isCreditCard' in data) || data.isCreditCard is bool)
+        && (!('cardType' in data) || data.cardType in ['credit', 'debit'])
+        && (!('isBusinessCard' in data) || data.isBusinessCard is bool)
+        && (!('monthlyAmounts' in data) || (data.monthlyAmounts is map && data.monthlyAmounts.size() <= 36))
+        && (!('billingCycleMode' in data) || data.billingCycleMode in ['calendar', 'custom'])
+        && (!('billingCycleStartDay' in data) || (data.billingCycleStartDay is number && data.billingCycleStartDay >= 1 && data.billingCycleStartDay <= 31))
+        && (!('billingCycleEndDay' in data) || (data.billingCycleEndDay is number && data.billingCycleEndDay >= 1 && data.billingCycleEndDay <= 31))
+        && (!('billingCycleMonthOffset' in data) || (data.billingCycleMonthOffset is number && data.billingCycleMonthOffset >= -6 && data.billingCycleMonthOffset <= 1))
+        && (!('linkedCardId' in data) || data.linkedCardId == null || isValidId(data.linkedCardId))
+        && (!('linkedExpenseIds' in data) || (data.linkedExpenseIds is list && data.linkedExpenseIds.size() <= 200))
+        && (!('linkedExpenseRatios' in data) || (data.linkedExpenseRatios is map && data.linkedExpenseRatios.size() <= 200))
+        && (!('payerPaymentMethods' in data) || (data.payerPaymentMethods is map && data.payerPaymentMethods.size() <= 8));
+    }
+
+    function isValidExpenseCore(data) {
+      let requiredKeys = [
+        'name', 'provider', 'category', 'amount', 'currency',
+        'frequency', 'nextDueDate', 'lastPaidDate', 'color',
+        'iconKey', 'reminderDays', 'paymentMethod', 'notes',
+        'active', 'ownerId', 'createdAt', 'updatedAt'
+      ];
+      let allowedKeys = [
+        'name', 'provider', 'category', 'amount', 'currency',
+        'frequency', 'nextDueDate', 'customDates', 'lastPaidDate', 'color',
+        'iconKey', 'reminderDays', 'paymentMethod', 'autoPay', 'paidBy', 'payerPaymentMethods',
+        'isCreditCard', 'cardType', 'isBusinessCard', 'monthlyAmounts', 'billingCycleMode',
+        'billingCycleStartDay', 'billingCycleEndDay', 'billingCycleMonthOffset', 'linkedCardId', 'linkedExpenseIds', 'linkedExpenseRatios',
+        'notes', 'active', 'ownerId', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.provider is string && data.provider.size() <= 80
+        && isValidCategory(data.category)
+        && data.amount is number && data.amount >= 0.01 && data.amount <= 1000000
+        && data.currency == 'EUR'
+        && isValidFrequency(data.frequency)
+        && isValidIsoDate(data.nextDueDate)
+        && isValidOptionalCustomDates(data)
+        && (data.lastPaidDate == null || isValidIsoDate(data.lastPaidDate))
+        && isValidColor(data.color)
+        && data.iconKey is string && data.iconKey.size() <= 40
+        && data.reminderDays is number && data.reminderDays >= 0 && data.reminderDays <= 30
+        && data.paymentMethod is string && data.paymentMethod.size() <= 50
+        && isValidOptionalAutoPay(data)
+        && isValidOptionalPaidBy(data)
+        && isValidOptionalCreditCardFields(data)
+        && data.notes is string && data.notes.size() <= 500
+        && data.active is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data, userId) {
+      return isValidExpenseCore(data) && data.ownerId == userId;
+    }
+
+    function isValidPreferences(data) {
+      let requiredKeys = ['notificationsEnabled', 'defaultReminderDays', 'theme', 'updatedAt'];
+      let allowedKeys = [
+        'notificationsEnabled', 'defaultReminderDays', 'theme',
+        'person1Name', 'person2Name', 'people', 'hidePersonalWorkspace',
+        'monthlySalary', 'salaryPayDay', 'thirteenthAmount', 'thirteenthDate',
+        'fourteenthAmount', 'fourteenthDate', 'salaryCycleMode',
+        'hideSalaryAmounts', 'personalBudgetPersonId',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && data.notificationsEnabled is bool
+        && data.defaultReminderDays is number && data.defaultReminderDays >= 0 && data.defaultReminderDays <= 30
+        && data.theme in ['light', 'dark']
+        && isValidOptionalPersonName(data, 'person1Name')
+        && isValidOptionalPersonName(data, 'person2Name')
+        && isValidOptionalPeople(data)
+        && (!('hidePersonalWorkspace' in data) || data.hidePersonalWorkspace is bool)
+        && (!('monthlySalary' in data) || (data.monthlySalary is number && data.monthlySalary >= 0 && data.monthlySalary <= 1000000))
+        && (!('salaryPayDay' in data) || (data.salaryPayDay is number && data.salaryPayDay >= 1 && data.salaryPayDay <= 31))
+        && (!('thirteenthAmount' in data) || (data.thirteenthAmount is number && data.thirteenthAmount >= 0 && data.thirteenthAmount <= 1000000))
+        && (!('thirteenthDate' in data) || isValidIsoDate(data.thirteenthDate))
+        && (!('fourteenthAmount' in data) || (data.fourteenthAmount is number && data.fourteenthAmount >= 0 && data.fourteenthAmount <= 1000000))
+        && (!('fourteenthDate' in data) || isValidIsoDate(data.fourteenthDate))
+        && (!('salaryCycleMode' in data) || data.salaryCycleMode in ['payday', 'calendar'])
+        && (!('hideSalaryAmounts' in data) || data.hideSalaryAmounts is bool)
+        && (!('personalBudgetPersonId' in data) || (
+          data.personalBudgetPersonId is string
+          && data.personalBudgetPersonId.size() >= 1
+          && data.personalBudgetPersonId.size() <= 32
+          && data.personalBudgetPersonId.matches('^[a-zA-Z0-9_-]+$')
+        ))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGroupMember(m) {
+      return m is map
+        && m.keys().hasAll(['id', 'name', 'color', 'email', 'locked', 'uid'])
+        && m.keys().hasOnly(['id', 'name', 'color', 'email', 'locked', 'uid'])
+        && m.id is string && m.id.size() >= 1 && m.id.size() <= 32 && m.id.matches('^[a-zA-Z0-9_-]+$')
+        && m.name is string && m.name.size() >= 1 && m.name.size() <= 30
+        && isValidColor(m.color)
+        && (m.email == null || (m.email is string && m.email.size() >= 3 && m.email.size() <= 120))
+        && m.locked is bool
+        && (m.uid == null || (m.uid is string && m.uid.size() >= 1 && m.uid.size() <= 128));
+    }
+
+    function isValidGroup(data) {
+      let requiredKeys = ['name', 'ownerId', 'memberEmails', 'memberUids', 'members', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.memberEmails is list && data.memberEmails.size() >= 1 && data.memberEmails.size() <= 8
+        && data.memberUids is list && data.memberUids.size() <= 8
+        && data.members is list && data.members.size() >= 1 && data.members.size() <= 8
+        && isValidGroupMember(data.members[0])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isGroupMemberData(groupData) {
+      return emailVerified()
+        && (
+          groupData.ownerId == request.auth.uid
+          || request.auth.token.email in groupData.memberEmails
+          || currentEmail() in groupData.memberEmails
+        );
+    }
+
+    function isGroupMember(groupId) {
+      return emailVerified()
+        && exists(/databases/$(database)/documents/groups/$(groupId))
+        && isGroupMemberData(get(/databases/$(database)/documents/groups/$(groupId)).data);
+    }
+
+    function isValidGroupNotification(data) {
+      let requiredKeys = [
+        'type', 'message', 'expenseName', 'actorEmail', 'actorName',
+        'recipientEmails', 'readBy', 'dismissedBy', 'createdAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.type in ['add', 'update', 'delete', 'paid', 'unpaid', 'group']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 240
+        && data.expenseName is string && data.expenseName.size() <= 120
+        && data.actorEmail is string && data.actorEmail.size() <= 120
+        && data.actorName is string && data.actorName.size() <= 40
+        && data.recipientEmails is list && data.recipientEmails.size() <= 8
+        && data.readBy is list && data.readBy.size() <= 8
+        && data.dismissedBy is list && data.dismissedBy.size() <= 8
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCloudBackup(data) {
+      let requiredKeys = [
+        'payloadJson', 'totalExpenses', 'personalCount', 'groupsCount',
+        'sizeBytes', 'deviceLabel', 'createdAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 700000
+        && data.totalExpenses is number && data.totalExpenses >= 0 && data.totalExpenses <= 10000
+        && data.personalCount is number && data.personalCount >= 0 && data.personalCount <= 10000
+        && data.groupsCount is number && data.groupsCount >= 0 && data.groupsCount <= 100
+        && data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 700000
+        && data.deviceLabel is string && data.deviceLabel.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /expenses/{expenseId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && emailVerified()
+          && isValidId(expenseId)
+          && isValidExpense(request.resource.data, userId)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && emailVerified()
+          && isValidId(expenseId)
+          && request.resource.data.updatedAt == request.time
+          && (
+            (
+              isValidExpense(request.resource.data, userId)
+              && (
+                resource.data.get('ownerId', '') == userId
+                || resource.data.get('userId', '') == userId
+              )
+              && request.resource.data.ownerId == userId
+              && (
+                !('createdAt' in resource.data)
+                || request.resource.data.createdAt == resource.data.createdAt
+              )
+            )
+            || (
+              (
+                resource.data.get('userId', '') == userId
+                || resource.data.get('ownerId', '') == userId
+              )
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPaidDate', 'nextDueDate', 'updatedAt'])
+              && isValidIsoDate(request.resource.data.nextDueDate)
+              && (request.resource.data.lastPaidDate == null || isValidIsoDate(request.resource.data.lastPaidDate))
+            )
+            || (
+              (
+                resource.data.get('userId', '') == userId
+                || resource.data.get('ownerId', '') == userId
+              )
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'monthlyAmounts', 'nextDueDate', 'lastPaidDate', 'updatedAt'])
+              && request.resource.data.amount is number && request.resource.data.amount >= 0.01 && request.resource.data.amount <= 1000000
+              && request.resource.data.monthlyAmounts is map && request.resource.data.monthlyAmounts.size() <= 36
+              && isValidIsoDate(request.resource.data.nextDueDate)
+              && (request.resource.data.lastPaidDate == null || isValidIsoDate(request.resource.data.lastPaidDate))
+            )
+            || (
+              (
+                resource.data.get('userId', '') == userId
+                || resource.data.get('ownerId', '') == userId
+              )
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedExpenseIds', 'linkedExpenseRatios', 'updatedAt'])
+              && (!('linkedExpenseIds' in request.resource.data) || (request.resource.data.linkedExpenseIds is list && request.resource.data.linkedExpenseIds.size() <= 200))
+              && (!('linkedExpenseRatios' in request.resource.data) || (request.resource.data.linkedExpenseRatios is map && request.resource.data.linkedExpenseRatios.size() <= 200))
+            )
+          );
+        allow delete: if isOwner(userId) && emailVerified();
+      }
+
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && prefId == 'settings';
+        allow create, update: if isOwner(userId)
+          && emailVerified()
+          && prefId == 'settings'
+          && isValidPreferences(request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && settingId == 'preferences';
+        allow write: if false;
+      }
+
+      match /backups/{backupId} {
+        allow get, list: if isOwner(userId) && emailVerified();
+        allow create: if isOwner(userId)
+          && emailVerified()
+          && isValidId(backupId)
+          && isValidCloudBackup(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && emailVerified();
+      }
+    }
+
+    match /groups/{groupId} {
+      allow get, list: if isGroupMemberData(resource.data);
+      allow create: if emailVerified()
+        && isValidId(groupId)
+        && isValidGroup(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && currentEmail() in request.resource.data.memberEmails
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isGroupMemberData(resource.data)
+        && isValidId(groupId)
+        && isValidGroup(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if emailVerified() && resource.data.ownerId == request.auth.uid;
+
+      match /expenses/{expenseId} {
+        allow get: if isGroupMember(groupId)
+          && (resource.data.get('isCreditCard', false) == false || resource.data.ownerId == request.auth.uid);
+        allow list: if isGroupMember(groupId);
+        allow create: if isGroupMember(groupId)
+          && isValidId(expenseId)
+          && isValidExpenseCore(request.resource.data)
+          && request.resource.data.get('isCreditCard', false) == false
+          && !('linkedExpenseIds' in request.resource.data)
+          && !('linkedExpenseRatios' in request.resource.data)
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if isGroupMember(groupId)
+          && isValidId(expenseId)
+          && resource.data.get('isCreditCard', false) == false
+          && request.resource.data.get('isCreditCard', false) == false
+          && !('linkedExpenseIds' in request.resource.data)
+          && !('linkedExpenseRatios' in request.resource.data)
+          && request.resource.data.updatedAt == request.time
+          && (
+            (
+              isValidExpenseCore(request.resource.data)
+              && request.resource.data.ownerId == resource.data.ownerId
+              && (
+                !('createdAt' in resource.data)
+                || request.resource.data.createdAt == resource.data.createdAt
+              )
+            )
+            || (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPaidDate', 'nextDueDate', 'updatedAt'])
+              && isValidIsoDate(request.resource.data.nextDueDate)
+              && (request.resource.data.lastPaidDate == null || isValidIsoDate(request.resource.data.lastPaidDate))
+            )
+          );
+        allow delete: if isGroupMember(groupId)
+          && (resource.data.get('isCreditCard', false) == false || resource.data.ownerId == request.auth.uid);
+      }
+
+      match /notifications/{notifId} {
+        allow get: if emailVerified()
+          && (
+            request.auth.token.email in resource.data.recipientEmails
+            || currentEmail() in resource.data.recipientEmails
+            || resource.data.actorEmail == currentEmail()
+            || isGroupMember(groupId)
+          );
+        allow list: if emailVerified()
+          && (
+            request.auth.token.email in resource.data.recipientEmails
+            || currentEmail() in resource.data.recipientEmails
+            || isGroupMember(groupId)
+          );
+        allow create: if isGroupMember(groupId)
+          && isValidId(notifId)
+          && isValidGroupNotification(request.resource.data)
+          && request.resource.data.actorEmail == currentEmail()
+          && request.resource.data.createdAt == request.time;
+        allow update: if emailVerified()
+          && (
+            request.auth.token.email in resource.data.recipientEmails
+            || currentEmail() in resource.data.recipientEmails
+            || isGroupMember(groupId)
+          )
+          && isValidId(notifId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy', 'dismissedBy'])
+          && request.resource.data.readBy is list && request.resource.data.readBy.size() <= 8
+          && request.resource.data.dismissedBy is list && request.resource.data.dismissedBy.size() <= 8;
+        allow delete: if emailVerified()
+          && (
+            request.auth.token.email in resource.data.recipientEmails
+            || currentEmail() in resource.data.recipientEmails
+            || resource.data.actorEmail == currentEmail()
+            || isGroupMember(groupId)
+          );
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
