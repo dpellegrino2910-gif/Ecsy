@@ -73,7 +73,7 @@ export async function exportExpensesPDF(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
   doc.setTextColor(31, 35, 40);
-  doc.text('Ecsy', textX, 19);
+  doc.text('Ecsy +', textX, 19);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
@@ -172,7 +172,7 @@ export async function exportExpensesPDF(
     doc.setFontSize(8);
     doc.setTextColor(135, 143, 154);
     doc.text(
-      `Ecsy · Gestione spese fisse · Pagina ${i} di ${pageCount}`,
+      `Ecsy + · Gestione spese fisse · Pagina ${i} di ${pageCount}`,
       105,
       289,
       { align: 'center' }

@@ -925,7 +925,7 @@ export default function App() {
             if (!seenGroupNotifIdsRef.current.has(n.id)) {
               seenGroupNotifIdsRef.current.add(n.id);
               try {
-                new Notification(`Ecsy · ${group.name}`, {
+                new Notification(`Ecsy + · ${group.name}`, {
                   body: n.message,
                   icon: '/pwa-192x192.png',
                 });
@@ -987,7 +987,7 @@ export default function App() {
       if (days <= exp.reminderDays && !notifiedIdsRef.current.has(key)) {
         notifiedIdsRef.current.add(key);
         try {
-          new Notification(`Ecsy · ${exp.name}`, {
+          new Notification(`Ecsy + · ${exp.name}`, {
             body:
               days < 0
                 ? `Spesa scaduta da ${Math.abs(days)} gg · ${formatEUR(exp.amount)}`
@@ -2270,7 +2270,7 @@ export default function App() {
             <div className="flex items-center gap-2.5 min-w-0">
               <EcsyAvatar size="sm" />
               <span className="font-display font-bold text-xl tracking-tight shrink-0">
-                Ecsy
+                Ecsy +
               </span>
             </div>
 

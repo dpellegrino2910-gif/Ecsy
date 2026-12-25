@@ -34,7 +34,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <EcsyAvatar size="xl" className="mx-auto mb-5 shadow-md" />
-          <h1 className="font-display font-bold text-4xl tracking-tight">Ecsy</h1>
+          <h1 className="font-display font-bold text-4xl tracking-tight">Ecsy +</h1>
           <p className="mt-2 text-sm text-[#6E7681] dark:text-[#9AA3AF] max-w-[260px] mx-auto leading-relaxed">
             Tutte le tue spese fisse mensili e annuali in un solo posto, pulito e senza sorprese.
           </p>

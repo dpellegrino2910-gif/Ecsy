@@ -47,7 +47,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'r
           className="w-full min-h-[48px] px-4 rounded-2xl bg-[#1F2328] dark:bg-[#F1F3F5] text-white dark:text-[#111317] font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
         >
           <Download className="w-4 h-4" />
-          <span>Aggiungi Ecsy alla schermata Home</span>
+          <span>Aggiungi Ecsy + alla schermata Home</span>
         </button>
       )}
 
@@ -65,7 +65,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'r
                 <EcsyAvatar size="md" />
                 <div>
                   <h3 className="font-display font-bold text-base text-[#1F2328] dark:text-[#F1F3F5]">
-                    Salva Ecsy in Home
+                    Salva Ecsy + in Home
                   </h3>
                   <p className="text-xs text-[#6E7681] dark:text-[#9AA3AF]">
                     Funziona come app su iPhone e Android
@@ -115,12 +115,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'r
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="font-display font-bold text-[#6E7681] tabular-nums">3.</span>
-                  <span>Conferma per usare Ecsy a schermo intero anche ruotando il telefono.</span>
+                  <span>Conferma per usare Ecsy + a schermo intero anche ruotando il telefono.</span>
                 </li>
               </ol>
             ) : (
               <p className="text-sm text-[#6E7681] dark:text-[#9AA3AF] leading-relaxed">
-                Apri il menu del browser (⋮ o ⋯) e scegli <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong> per avere Ecsy sempre a portata di mano.
+                Apri il menu del browser (⋮ o ⋯) e scegli <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong> per avere Ecsy + sempre a portata di mano.
               </p>
             )}
 

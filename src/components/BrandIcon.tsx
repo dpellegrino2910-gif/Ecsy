@@ -38,7 +38,7 @@ export const EcsyAvatar: React.FC<EcsyAvatarProps> = ({ size = 'sm', className =
     return (
       <div
         className={`${SIZE_CLASSES[size]} bg-[#9BA6CC] text-white font-display font-bold flex items-center justify-center shrink-0 select-none ${className}`}
-        aria-label="Ecsy"
+        aria-label="Ecsy +"
       >
         E
       </div>
@@ -48,7 +48,7 @@ export const EcsyAvatar: React.FC<EcsyAvatarProps> = ({ size = 'sm', className =
   return (
     <img
       src="/pwa-192x192.png?v=2"
-      alt="Icona Ecsy — cagnolino fumetto con banconote"
+      alt="Icona Ecsy + — cagnolino fumetto con banconote"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={`${SIZE_CLASSES[size]} object-cover shrink-0 shadow-sm ${className}`}

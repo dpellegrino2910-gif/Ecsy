@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
               onClick={() => window.location.reload()}
               className="w-full min-h-[44px] rounded-xl bg-[#1F2328] dark:bg-[#F1F3F5] text-white dark:text-[#111317] font-semibold text-sm active:scale-[0.98] transition-transform"
             >
-              Ricarica Ecsy
+              Ricarica Ecsy +
             </button>
           </div>
         </div>
